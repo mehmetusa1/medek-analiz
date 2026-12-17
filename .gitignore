@@ -1,0 +1,18 @@
+# derleme çıktıları
+bin/
+obj/
+*.tsbuildinfo
+
+# bağımlılıklar
+node_modules/
+
+# IDE / yerel dosyalar
+.vs/
+.vscode/
+*.user
+*.suo
+
+# yerel ayarlar ve sırlar
+appsettings.*.local.json
+.env
+.env.*
