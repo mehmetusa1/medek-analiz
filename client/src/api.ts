@@ -17,7 +17,54 @@ import type {
   User,
 } from './types';
 
+// ---- Çevrimiçi demo (GitHub Pages): sunucu yok, veriler public/demo/data.json içinden okunur ----
+export const DEMO = import.meta.env.VITE_DEMO === 'true';
+const DEMO_BASE = `${import.meta.env.BASE_URL}demo/`;
+const DEMO_USERS: Record<string, User> = {
+  'hoca@medek.edu.tr': { id: 2, adSoyad: 'Öğr. Gör. Mehmet Yılmaz', eposta: 'hoca@medek.edu.tr', rol: 'OgretimElemani' },
+  'admin@medek.edu.tr': { id: 1, adSoyad: 'Dr. Öğr. Üyesi Ayşe Kaya', eposta: 'admin@medek.edu.tr', rol: 'Yonetici' },
+};
+let demoData: Promise<Record<string, unknown>> | null = null;
+
+/** İndirme bağlantıları: gerçek sürümde API, demoda önceden üretilmiş dosya. */
+export function downloadUrl(kind: 'pdf' | 'excel' | 'template', examId: number): string {
+  if (!DEMO) {
+    return kind === 'template' ? `/api/exams/${examId}/scores/template` : `/api/exams/${examId}/export/${kind}`;
+  }
+  return `${DEMO_BASE}${kind === 'pdf' ? `exam-${examId}.pdf` : kind === 'excel' ? `exam-${examId}.xlsx` : `sablon-${examId}.xlsx`}`;
+}
+
+async function demoRequest<T>(url: string, init?: RequestInit): Promise<T> {
+  const method = (init?.method ?? 'GET').toUpperCase();
+
+  if (url === '/api/auth/login') {
+    const { eposta, parola } = JSON.parse(String(init?.body ?? '{}'));
+    const user = DEMO_USERS[String(eposta).trim().toLowerCase()];
+    if (!user || parola !== 'Medek2026!') throw new Error('E-posta veya parola hatalı.');
+    sessionStorage.setItem('medekDemoUser', user.eposta);
+    return user as T;
+  }
+  if (url === '/api/auth/logout') {
+    sessionStorage.removeItem('medekDemoUser');
+    return { ok: true } as T;
+  }
+  if (url === '/api/auth/me') {
+    const user = DEMO_USERS[sessionStorage.getItem('medekDemoUser') ?? ''];
+    if (!user) throw new Error('Oturum yok.');
+    return user as T;
+  }
+  if (method !== 'GET') {
+    throw new Error('Bu çevrimiçi demo salt okunurdur; değişiklikler kaydedilmez. Tam sürüm için depodaki BASLAT.bat ile yerelde çalıştırın.');
+  }
+
+  demoData ??= fetch(`${DEMO_BASE}data.json`).then((r) => r.json());
+  const data = await demoData;
+  if (!(url in data)) throw new Error('Bu veri demo sürümünde yok.');
+  return data[url] as T;
+}
+
 async function request<T>(url: string, init?: RequestInit): Promise<T> {
+  if (DEMO) return demoRequest<T>(url, init);
   const res = await fetch(url, {
     credentials: 'include',
     ...init,

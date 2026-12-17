@@ -36,3 +36,10 @@ cd client
 npm run dev    # http://localhost:5173 (API proxy: 5080)
 npm run build  # src/Medek.Api/wwwroot içine derler
 ```
+
+## Çevrimiçi demo (GitHub Pages)
+Tarayıcıda hemen denemek için: **https://mehmetusa1.github.io/medek-analiz/** (giriş ekranında deneme hesapları yazılıdır).
+
+Demo sunucusuzdur: aynı arayüz, örnek verilerin önceden alınmış kopyasıyla çalışır. Salt okunurdur; kayıt/silme işlemleri
+yapılmaz ve PDF/Excel dosyaları örnek sınavlar için önceden üretilmiştir. Tam sürüm için yukarıdaki "Hızlı Çalıştırma" adımları kullanılır.
+Demo yeniden derlemek için: `cd client && npm run build:demo` (veri kopyası `client/public/demo/`). `main`e her gönderimde Actions otomatik yayınlar.

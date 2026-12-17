@@ -11,7 +11,7 @@ import {
   type ChartOptions,
 } from 'chart.js';
 import { Bar, Line } from 'react-chartjs-2';
-import { api } from '../api';
+import { api, downloadUrl } from '../api';
 import type { CourseComparison, ExamAnalysisReport } from '../types';
 
 ChartJS.register(CategoryScale, LinearScale, BarElement, PointElement, LineElement, Title, Tooltip, Legend);
@@ -188,10 +188,10 @@ export function AnalysisView({ report, comparison, notify }: Props) {
           </p>
           {report.sinavId && (
             <div style={{ display: 'flex', gap: '0.65rem', flexWrap: 'wrap' }}>
-              <a className="btn btn-primary btn-sm" href={`/api/exams/${report.sinavId}/export/pdf`}>
+              <a className="btn btn-primary btn-sm" href={downloadUrl('pdf', report.sinavId)}>
                 PDF Raporu İndir
               </a>
-              <a className="btn btn-sm" href={`/api/exams/${report.sinavId}/export/excel`}>
+              <a className="btn btn-sm" href={downloadUrl('excel', report.sinavId)}>
                 Excel Raporu İndir
               </a>
               <button className="btn btn-ghost btn-sm" onClick={handleSnapshot}>

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
-import { api } from '../api';
+import { api, downloadUrl } from '../api';
 import type { CourseSummary, DocItem, ExamScoreGrid, ExamSummary } from '../types';
 
 interface Props {
@@ -347,7 +347,7 @@ export function ExamsScoresView({ course, docs, exams, activeExamId, onSelectExa
               </p>
             </div>
             <div style={{ display: 'flex', gap: '0.6rem', flexWrap: 'wrap' }}>
-              <a className="btn btn-sm" href={`/api/exams/${grid.sinavId}/scores/template`}>
+              <a className="btn btn-sm" href={downloadUrl('template', grid.sinavId)}>
                 Excel Şablonu İndir
               </a>
               <button type="button" className="btn btn-sm" onClick={() => fileInputRef.current?.click()}>
