@@ -16,6 +16,7 @@ node_modules/
 appsettings.*.local.json
 .env
 .env.*
+!.env.demo
 
 # demo derlemesi (CI üretir)
 dist-demo/
