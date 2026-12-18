@@ -27,9 +27,12 @@ RUN apt-get update \
 WORKDIR /app
 COPY --from=build /out .
 ENV ASPNETCORE_ENVIRONMENT=Production \
-    Database__Provider=Postgres
+    Database__Provider=Postgres \
+    Security__SecureCookies=true \
+    Security__TrustForwardedHeaders=true
 # Bağlantı dizesi imaja GÖMÜLMEZ; çalışma anında ortam değişkeniyle verilir:
 #   ConnectionStrings__DefaultConnection=postgresql://kullanici:parola@sunucu/veritabani
+#   Seed__AdminPassword=...   Seed__TeacherPassword=...   (ilk kurulumda, en az 10 karakter)
 EXPOSE 8080
 # Render PORT değişkenini verir; yoksa 8080
 ENTRYPOINT ["sh", "-c", "ASPNETCORE_URLS=http://0.0.0.0:${PORT:-8080} exec dotnet Medek.Api.dll"]

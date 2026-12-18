@@ -79,3 +79,21 @@ public class DatabaseConfigTests
         Assert.Contains("\"Kullanicilar\"", sql);
     }
 }
+
+public class MigrationTests
+{
+    [Fact]
+    public void Model_degisti_ama_migration_eklenmediyse_uyarir()
+    {
+        // Entities.cs / MedekDbContext değişince şu komut çalıştırılmalı:
+        //   dotnet tool run dotnet-ef migrations add <Ad> --project src/Medek.Api
+        AppContext.SetSwitch("Npgsql.EnableLegacyTimestampBehavior", true);
+        var opts = new DbContextOptionsBuilder<MedekDbContext>()
+            .UseNpgsql("Host=localhost;Database=x;Username=x;Password=x").Options;
+        using var db = new MedekDbContext(opts);
+
+        Assert.NotEmpty(db.Database.GetMigrations());
+        Assert.False(db.Database.HasPendingModelChanges(),
+            "Model, son migration'dan farklı. Yeni bir migration ekleyin (README: 'Veritabanı değişikliği').");
+    }
+}
