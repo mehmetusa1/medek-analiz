@@ -15,6 +15,7 @@ import type {
   StudentItem,
   Thresholds,
   User,
+  UserListItem,
 } from './types';
 
 // ---- Çevrimiçi demo (GitHub Pages): sunucu yok, veriler public/demo/data.json içinden okunur ----
@@ -99,6 +100,21 @@ export const api = {
   login: (eposta: string, parola: string) =>
     request<User>('/api/auth/login', { method: 'POST', body: JSON.stringify({ eposta, parola }) }),
   logout: () => request<{ ok: boolean }>('/api/auth/logout', { method: 'POST' }),
+  changePassword: (mevcutParola: string, yeniParola: string) =>
+    request<{ ok: boolean }>('/api/auth/change-password', {
+      method: 'POST',
+      body: JSON.stringify({ mevcutParola, yeniParola }),
+    }),
+
+  // Kullanıcı yönetimi (yalnızca yönetici)
+  getUsers: () => request<UserListItem[]>('/api/users'),
+  createUser: (body: { adSoyad: string; eposta: string; rol: string; parola: string }) =>
+    request<UserListItem>('/api/users', { method: 'POST', body: JSON.stringify(body) }),
+  resetUserPassword: (id: number, yeniParola: string) =>
+    request<{ ok: boolean }>(`/api/users/${id}/reset-password`, { method: 'POST', body: JSON.stringify({ yeniParola }) }),
+  deleteUser: (id: number) => request<void>(`/api/users/${id}`, { method: 'DELETE' }),
+  assignInstructor: (courseId: number, kullaniciId: number | null) =>
+    request<{ ok: boolean }>(`/api/courses/${courseId}/instructor`, { method: 'PUT', body: JSON.stringify({ kullaniciId }) }),
 
   // Programs & PÇ
   getPrograms: () => request<ProgramItem[]>('/api/programs'),

@@ -15,6 +15,8 @@ namespace Medek.Api.Controllers;
 [Route("api/auth")]
 public class AuthController : ControllerBase
 {
+    public const string StampClaim = "medek:stamp";
+
     private readonly MedekDbContext _db;
     private readonly LoginHints _hints;
 
@@ -45,7 +47,8 @@ public class AuthController : ControllerBase
             new(ClaimTypes.NameIdentifier, user.Id.ToString()),
             new(ClaimTypes.Name, user.AdSoyad),
             new(ClaimTypes.Email, user.Eposta),
-            new(ClaimTypes.Role, user.Rol)
+            new(ClaimTypes.Role, user.Rol),
+            new(StampClaim, PasswordPolicy.Stamp(user.ParolaOzeti))
         };
 
         var identity = new ClaimsIdentity(claims, CookieAuthenticationDefaults.AuthenticationScheme);
@@ -55,6 +58,36 @@ public class AuthController : ControllerBase
             new AuthenticationProperties { IsPersistent = true, ExpiresUtc = DateTimeOffset.UtcNow.AddDays(7) });
 
         return Ok(new UserDto(user.Id, user.AdSoyad, user.Eposta, user.Rol));
+    }
+
+    /// <summary>Oturum açmış kullanıcı kendi parolasını değiştirir; diğer cihazlardaki oturumlar kapanır.</summary>
+    [Authorize]
+    [EnableRateLimiting("login")]
+    [HttpPost("change-password")]
+    public async Task<IActionResult> ChangePassword([FromBody] ChangePasswordRequest req)
+    {
+        var userId = CourseAccessService.UserId(User);
+        var user = userId is null ? null : await _db.Kullanicilar.FindAsync(userId.Value);
+        if (user is null) return Unauthorized();
+
+        if (string.IsNullOrEmpty(req.MevcutParola) || !PasswordService.VerifyPassword(req.MevcutParola, user.ParolaOzeti))
+            return BadRequest(new { message = "Mevcut parola hatalı." });
+        var pwError = PasswordPolicy.Validate(req.YeniParola);
+        if (pwError is not null) return BadRequest(new { message = pwError });
+        if (req.YeniParola == req.MevcutParola)
+            return BadRequest(new { message = "Yeni parola mevcut parolayla aynı olamaz." });
+
+        user.ParolaOzeti = PasswordService.HashPassword(req.YeniParola);
+        await _db.SaveChangesAsync();
+
+        // Bu cihazın oturumunu yeni damgayla yenile; diğer cihazlar bir sonraki istekte düşer.
+        var claims = User.Claims.Where(c => c.Type != StampClaim).ToList();
+        claims.Add(new Claim(StampClaim, PasswordPolicy.Stamp(user.ParolaOzeti)));
+        await HttpContext.SignInAsync(
+            CookieAuthenticationDefaults.AuthenticationScheme,
+            new ClaimsPrincipal(new ClaimsIdentity(claims, CookieAuthenticationDefaults.AuthenticationScheme)),
+            new AuthenticationProperties { IsPersistent = true, ExpiresUtc = DateTimeOffset.UtcNow.AddDays(7) });
+        return Ok(new { ok = true });
     }
 
     [HttpPost("logout")]

@@ -1,9 +1,11 @@
 import { useCallback, useEffect, useState } from 'react';
-import { api } from './api';
+import { api, DEMO } from './api';
 import { AnalysisView } from './components/AnalysisView';
 import { DashboardView, type TabKey } from './components/DashboardView';
 import { ExamsScoresView } from './components/ExamsScoresView';
 import { ImprovementsView } from './components/ImprovementsView';
+import { AccountView } from './components/AccountView';
+import { UsersView } from './components/UsersView';
 import { LoginView } from './components/LoginView';
 import { MatrixView } from './components/MatrixView';
 import { OutcomesView } from './components/OutcomesView';
@@ -28,6 +30,16 @@ const NAV_ITEMS: { key: TabKey; label: string }[] = [
   { key: 'analysis', label: 'Sonuçlar ve rapor' },
   { key: 'puko', label: 'İyileştirme' },
 ];
+
+// Hesap ve kullanıcı yönetimi sunucu ister; sunucusuz çevrimiçi demoda gösterilmez.
+function navItemsFor(user: User) {
+  if (DEMO) return NAV_ITEMS;
+  return [
+    ...NAV_ITEMS,
+    ...(user.rol === 'Yonetici' ? [{ key: 'users' as TabKey, label: 'Kullanıcılar' }] : []),
+    { key: 'account' as TabKey, label: 'Hesabım' },
+  ];
+}
 
 export default function App() {
   const [user, setUser] = useState<User | null>(null);
@@ -218,7 +230,7 @@ export default function App() {
       </header>
 
       <nav className="toc-nav" aria-label="Bölümler">
-        {NAV_ITEMS.map((item) => (
+        {navItemsFor(user).map((item) => (
           <button
             key={item.key}
             className={`toc-nav-btn ${tab === item.key ? 'active' : ''}`}
@@ -283,6 +295,12 @@ export default function App() {
             onRefresh={() => refreshAll()}
             notify={notify}
           />
+        )}
+
+        {tab === 'account' && !DEMO && <AccountView user={user} notify={notify} />}
+
+        {tab === 'users' && !DEMO && user.rol === 'Yonetici' && (
+          <UsersView currentUserId={user.id} courses={courses} onCoursesChanged={() => refreshAll()} notify={notify} />
         )}
       </main>
 

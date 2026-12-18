@@ -1,6 +1,9 @@
 using System.Threading.RateLimiting;
+using System.Security.Claims;
+using Medek.Api.Controllers;
 using Medek.Api.Data;
 using Medek.Api.Services;
+using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.EntityFrameworkCore;
@@ -62,6 +65,21 @@ builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationSc
         options.Cookie.SecurePolicy = builder.Configuration.GetValue<bool>("Security:SecureCookies")
             ? CookieSecurePolicy.Always
             : CookieSecurePolicy.SameAsRequest;
+        // Kullanıcı silindiyse, rolü değiştiyse ya da parolası değiştiyse eski çerez geçersiz sayılır.
+        options.Events.OnValidatePrincipal = async ctx =>
+        {
+            var db = ctx.HttpContext.RequestServices.GetRequiredService<MedekDbContext>();
+            var uid = CourseAccessService.UserId(ctx.Principal!);
+            var current = uid is null ? null : await db.Kullanicilar.AsNoTracking()
+                .Where(k => k.Id == uid).Select(k => new { k.Rol, k.ParolaOzeti }).FirstOrDefaultAsync();
+            if (current is null
+                || ctx.Principal!.FindFirstValue(AuthController.StampClaim) != PasswordPolicy.Stamp(current.ParolaOzeti)
+                || !ctx.Principal.IsInRole(current.Rol))
+            {
+                ctx.RejectPrincipal();
+                await ctx.HttpContext.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);
+            }
+        };
         options.Events.OnRedirectToLogin = ctx =>
         {
             ctx.Response.StatusCode = StatusCodes.Status401Unauthorized;

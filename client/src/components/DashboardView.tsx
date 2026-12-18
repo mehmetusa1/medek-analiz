@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { api } from '../api';
 import type { CourseSummary, ExamAnalysisReport, ExamSummary, ImprovementItem } from '../types';
 
-export type TabKey = 'dashboard' | 'outcomes' | 'matrix' | 'exams' | 'analysis' | 'puko';
+export type TabKey = 'dashboard' | 'outcomes' | 'matrix' | 'exams' | 'analysis' | 'puko' | 'account' | 'users';
 
 interface Props {
   course: CourseSummary | null;

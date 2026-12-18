@@ -141,7 +141,8 @@ public class CoursesController : ControllerBase
             new ThresholdsDto(d.EsikCokIyi, d.EsikYeterli, d.EsikGelistirilmeli),
             d.DersOgrenmeCiktilari.Count,
             d.Sinavlar.Count,
-            d.Ogrenciler.Count)).ToList();
+            d.Ogrenciler.Count,
+            d.OgretimElemaniId)).ToList();
 
         return Ok(result);
     }
@@ -176,7 +177,7 @@ public class CoursesController : ControllerBase
             entity.Kod, entity.Ad, entity.AkademikYil, entity.Donem, entity.Kredi, entity.Akts,
             user?.AdSoyad ?? "Atanmadı",
             new ThresholdsDto(entity.EsikCokIyi, entity.EsikYeterli, entity.EsikGelistirilmeli),
-            0, 0, 0));
+            0, 0, 0, userId));
     }
 
     [HttpPut("courses/{id:int}/thresholds")]
@@ -195,6 +196,20 @@ public class CoursesController : ControllerBase
         await _db.SaveChangesAsync();
 
         return Ok(new ThresholdsDto(ders.EsikCokIyi, ders.EsikYeterli, ders.EsikGelistirilmeli));
+    }
+
+    /// <summary>Dersi bir öğretim elemanına atar (null = atamayı kaldır). Yalnızca yönetici.</summary>
+    [Authorize(Roles = CourseAccessService.AdminRole)]
+    [HttpPut("courses/{id:int}/instructor")]
+    public async Task<IActionResult> AssignInstructor(int id, [FromBody] AssignInstructorRequest req)
+    {
+        var ders = await _db.Dersler.FindAsync(id);
+        if (ders is null) return NotFound();
+        if (req.KullaniciId is not null && !await _db.Kullanicilar.AnyAsync(k => k.Id == req.KullaniciId))
+            return BadRequest(new { message = "Geçerli bir kullanıcı seçin." });
+        ders.OgretimElemaniId = req.KullaniciId;
+        await _db.SaveChangesAsync();
+        return Ok(new { ok = true });
     }
 
     [HttpDelete("courses/{id:int}")]

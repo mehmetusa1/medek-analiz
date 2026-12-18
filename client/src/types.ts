@@ -5,6 +5,15 @@ export interface User {
   rol: string;
 }
 
+export interface UserListItem {
+  id: number;
+  adSoyad: string;
+  eposta: string;
+  rol: string;
+  dersSayisi: number;
+  olusturmaTarihi: string;
+}
+
 export interface Thresholds {
   cokIyi: number;
   yeterli: number;
@@ -42,6 +51,7 @@ export interface CourseSummary {
   docSayisi: number;
   sinavSayisi: number;
   ogrenciSayisi: number;
+  ogretimElemaniId?: number | null;
 }
 
 export interface DocItem {

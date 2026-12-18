@@ -2,6 +2,11 @@ namespace Medek.Api.Dtos;
 
 public record LoginRequest(string Eposta, string Parola);
 public record UserDto(int Id, string AdSoyad, string Eposta, string Rol);
+public record ChangePasswordRequest(string MevcutParola, string YeniParola);
+public record UserListItemDto(int Id, string AdSoyad, string Eposta, string Rol, int DersSayisi, DateTime OlusturmaTarihi);
+public record CreateUserRequest(string AdSoyad, string Eposta, string Rol, string Parola);
+public record ResetPasswordRequest(string YeniParola);
+public record AssignInstructorRequest(int? KullaniciId);
 
 public record ProgramDto(int Id, string Kod, string ProgramAdi, string BolumAdi);
 public record CreateProgramRequest(string Kod, string ProgramAdi, string BolumAdi);
@@ -24,7 +29,8 @@ public record CourseSummaryDto(
     ThresholdsDto Esikler,
     int DocSayisi,
     int SinavSayisi,
-    int OgrenciSayisi
+    int OgrenciSayisi,
+    int? OgretimElemaniId = null
 );
 
 public record CreateCourseRequest(
