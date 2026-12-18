@@ -22,7 +22,7 @@ RUN dotnet publish src/Medek.Api/Medek.Api.csproj -c Release -o /out --no-restor
 FROM mcr.microsoft.com/dotnet/aspnet:10.0
 # QuestPDF (PDF raporu) Linux'ta fontconfig ister
 RUN apt-get update \
-    && apt-get install -y --no-install-recommends libfontconfig1 fonts-dejavu-core \
+    && apt-get install -y --no-install-recommends libfontconfig1 fonts-dejavu-core libgssapi-krb5-2 \
     && rm -rf /var/lib/apt/lists/*
 WORKDIR /app
 COPY --from=build /out .
