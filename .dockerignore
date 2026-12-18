@@ -1,0 +1,15 @@
+**/bin/
+**/obj/
+**/node_modules/
+client/dist-demo/
+src/Medek.Api/wwwroot/
+tests/
+docs/
+.git/
+.github/
+.vs/
+.vscode/
+*.bat
+.env
+.env.*
+**/appsettings.*.local.json

@@ -8,8 +8,21 @@ var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddControllers();
 builder.Services.AddOpenApi();
 
+// Npgsql 6+: DateTime değerlerini Kind'a bakmadan "timestamp without time zone" olarak yazsın
+// (SQL Server'daki datetime2 davranışıyla aynı; sunucu saat dilimi kayması olmaz).
+AppContext.SetSwitch("Npgsql.EnableLegacyTimestampBehavior", true);
+
+var dbProvider = DatabaseConfig.Detect(builder.Configuration);
+var rawConnection = builder.Configuration.GetConnectionString("DefaultConnection")
+    ?? throw new InvalidOperationException("ConnectionStrings:DefaultConnection tanımlı değil.");
+
 builder.Services.AddDbContext<MedekDbContext>(options =>
-    options.UseSqlServer(builder.Configuration.GetConnectionString("DefaultConnection")));
+{
+    if (dbProvider == DbProvider.Postgres)
+        options.UseNpgsql(DatabaseConfig.ToNpgsqlConnectionString(rawConnection));
+    else
+        options.UseSqlServer(rawConnection);
+});
 
 builder.Services.AddScoped<MedekAnalysisService>();
 builder.Services.AddScoped<ExportService>();
@@ -36,7 +49,8 @@ builder.Services.AddAuthorization();
 
 var app = builder.Build();
 
-// İlk çalıştırmada SQL Server LocalDB veritabanını ve 13 tabloyu oluştur, örnek verileri yükle
+// İlk çalıştırmada veritabanını ve 13 tabloyu oluştur, örnek verileri yükle.
+// Not: EnsureCreated var olan bir şemayı güncellemez; ileride tablo değişirse EF migration gerekir.
 using (var scope = app.Services.CreateScope())
 {
     var db = scope.ServiceProvider.GetRequiredService<MedekDbContext>();
@@ -45,13 +59,14 @@ using (var scope = app.Services.CreateScope())
         await db.Database.EnsureCreatedAsync();
         await DbSeeder.SeedAsync(db);
     }
-    catch (Exception ex) when (ex is Microsoft.Data.SqlClient.SqlException or InvalidOperationException)
+    catch (Exception ex) when (ex is System.Data.Common.DbException or InvalidOperationException or TimeoutException)
     {
         var log = scope.ServiceProvider.GetRequiredService<ILogger<Program>>();
-        log.LogCritical(ex,
-            "Veritabanına bağlanılamadı. LocalDB kapalı olabilir; şu komutla başlatın: sqllocaldb start MSSQLLocalDB " +
-            "(BASLAT.bat bunu kendiliğinden yapar). Bağlantı: {Baglanti}",
-            builder.Configuration.GetConnectionString("DefaultConnection"));
+        var ipucu = dbProvider == DbProvider.SqlServer
+            ? "LocalDB kapalı olabilir; şu komutla başlatın: sqllocaldb start MSSQLLocalDB (BASLAT.bat bunu kendiliğinden yapar)."
+            : "Sunucu adresini, kullanıcı/parolayı ve SSL ayarını kontrol edin (ConnectionStrings__DefaultConnection).";
+        // Bağlantı dizesi parola içerebilir; günlüğe yazılmaz.
+        log.LogCritical(ex, "Veritabanına bağlanılamadı ({Saglayici}). {Ipucu}", dbProvider, ipucu);
         Environment.Exit(1);
     }
 }
