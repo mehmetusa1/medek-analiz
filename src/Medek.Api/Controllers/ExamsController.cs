@@ -16,17 +16,20 @@ public class ExamsController : ControllerBase
 {
     private readonly MedekDbContext _db;
     private readonly ExportService _exportService;
+    private readonly CourseAccessService _access;
 
-    public ExamsController(MedekDbContext db, ExportService exportService)
+    public ExamsController(MedekDbContext db, ExportService exportService, CourseAccessService access)
     {
         _db = db;
         _exportService = exportService;
+        _access = access;
     }
 
     // --- SINAVLAR ---
     [HttpGet("courses/{courseId:int}/exams")]
     public async Task<ActionResult<List<ExamSummaryDto>>> GetExams(int courseId)
     {
+        if (!await _access.CanAccessCourseAsync(User, courseId)) return NotFound();
         var list = await _db.Sinavlar
             .Where(s => s.DersId == courseId)
             .Include(s => s.Sorular)
@@ -40,6 +43,7 @@ public class ExamsController : ControllerBase
     [HttpGet("exams/{examId:int}")]
     public async Task<ActionResult<ExamDetailDto>> GetExam(int examId)
     {
+        if (!await _access.CanAccessExamAsync(User, examId)) return NotFound();
         var exam = await _db.Sinavlar
             .Include(s => s.Sorular).ThenInclude(q => q.SoruCiktiIliskileri)
             .FirstOrDefaultAsync(s => s.Id == examId);
@@ -51,10 +55,12 @@ public class ExamsController : ControllerBase
     [HttpPost("courses/{courseId:int}/exams")]
     public async Task<ActionResult<ExamDetailDto>> CreateExam(int courseId, [FromBody] CreateExamRequest req)
     {
+        if (!await _access.CanAccessCourseAsync(User, courseId)) return NotFound();
         var ders = await _db.Dersler.FindAsync(courseId);
         if (ders is null) return NotFound(new { message = "Ders bulunamadı." });
 
-        var validationError = ValidateQuestions(req.Sorular);
+        var validationError = ValidateQuestions(req.Sorular)
+            ?? await ValidateDocsBelongToCourseAsync(courseId, req.Sorular);
         if (validationError is not null)
             return BadRequest(new { message = validationError });
 
@@ -96,13 +102,15 @@ public class ExamsController : ControllerBase
     [HttpPut("exams/{examId:int}")]
     public async Task<ActionResult<ExamDetailDto>> UpdateExam(int examId, [FromBody] CreateExamRequest req)
     {
+        if (!await _access.CanAccessExamAsync(User, examId)) return NotFound();
         var exam = await _db.Sinavlar
             .Include(s => s.Sorular).ThenInclude(q => q.SoruCiktiIliskileri)
             .Include(s => s.Sorular).ThenInclude(q => q.OgrenciCevaplari)
             .FirstOrDefaultAsync(s => s.Id == examId);
         if (exam is null) return NotFound();
 
-        var validationError = ValidateQuestions(req.Sorular);
+        var validationError = ValidateQuestions(req.Sorular)
+            ?? await ValidateDocsBelongToCourseAsync(exam.DersId, req.Sorular);
         if (validationError is not null)
             return BadRequest(new { message = validationError });
 
@@ -153,6 +161,7 @@ public class ExamsController : ControllerBase
     [HttpDelete("exams/{examId:int}")]
     public async Task<IActionResult> DeleteExam(int examId)
     {
+        if (!await _access.CanAccessExamAsync(User, examId)) return NotFound();
         var exam = await _db.Sinavlar.FindAsync(examId);
         if (exam is null) return NotFound();
 
@@ -166,6 +175,7 @@ public class ExamsController : ControllerBase
     [HttpGet("courses/{courseId:int}/students")]
     public async Task<ActionResult<List<StudentDto>>> GetStudents(int courseId)
     {
+        if (!await _access.CanAccessCourseAsync(User, courseId)) return NotFound();
         var list = await _db.Ogrenciler
             .Where(o => o.DersId == courseId)
             .OrderBy(o => o.OgrenciNo)
@@ -177,6 +187,7 @@ public class ExamsController : ControllerBase
     [HttpPost("courses/{courseId:int}/students")]
     public async Task<ActionResult<StudentDto>> CreateStudent(int courseId, [FromBody] CreateStudentRequest req)
     {
+        if (!await _access.CanAccessCourseAsync(User, courseId)) return NotFound();
         if (string.IsNullOrWhiteSpace(req.OgrenciNo) || string.IsNullOrWhiteSpace(req.AdSoyad))
             return BadRequest(new { message = "Öğrenci numarası ve ad-soyad zorunludur." });
 
@@ -193,6 +204,7 @@ public class ExamsController : ControllerBase
     [HttpDelete("students/{id:int}")]
     public async Task<IActionResult> DeleteStudent(int id)
     {
+        if (!await _access.CanAccessStudentAsync(User, id)) return NotFound();
         var entity = await _db.Ogrenciler.FindAsync(id);
         if (entity is null) return NotFound();
 
@@ -206,6 +218,7 @@ public class ExamsController : ControllerBase
     [HttpGet("exams/{examId:int}/scores")]
     public async Task<ActionResult<ExamScoreGridDto>> GetScoreGrid(int examId)
     {
+        if (!await _access.CanAccessExamAsync(User, examId)) return NotFound();
         var exam = await _db.Sinavlar
             .Include(s => s.Sorular).ThenInclude(q => q.SoruCiktiIliskileri)
             .Include(s => s.Sorular).ThenInclude(q => q.OgrenciCevaplari)
@@ -236,16 +249,21 @@ public class ExamsController : ControllerBase
     [HttpPut("exams/{examId:int}/scores")]
     public async Task<IActionResult> SaveScores(int examId, [FromBody] SaveScoresRequest req)
     {
+        if (!await _access.CanAccessExamAsync(User, examId)) return NotFound();
         var exam = await _db.Sinavlar
             .Include(s => s.Sorular)
             .FirstOrDefaultAsync(s => s.Id == examId);
         if (exam is null) return NotFound();
 
         var questionMap = exam.Sorular.ToDictionary(q => q.Id);
+        var courseStudentIds = (await _db.Ogrenciler
+            .Where(o => o.DersId == exam.DersId).Select(o => o.Id).ToListAsync()).ToHashSet();
         foreach (var cell in req.Puanlar)
         {
             if (!questionMap.TryGetValue(cell.SoruId, out var soru))
                 return BadRequest(new { message = $"Geçersiz soru kimliği: {cell.SoruId}" });
+            if (!courseStudentIds.Contains(cell.OgrenciId))
+                return BadRequest(new { message = $"Geçersiz öğrenci kimliği: {cell.OgrenciId}" });
 
             var (ok, err) = MedekAnalysisService.ValidateOgrenciPuani(cell.AlinanPuan, soru.MaksimumPuan);
             if (!ok) return BadRequest(new { message = $"Soru {soru.SoruNo}: {err}" });
@@ -285,6 +303,7 @@ public class ExamsController : ControllerBase
     [HttpGet("exams/{examId:int}/scores/template")]
     public async Task<IActionResult> DownloadScoresTemplate(int examId)
     {
+        if (!await _access.CanAccessExamAsync(User, examId)) return NotFound();
         var exam = await _db.Sinavlar
             .Include(s => s.Sorular).ThenInclude(q => q.OgrenciCevaplari)
             .FirstOrDefaultAsync(s => s.Id == examId);
@@ -298,6 +317,7 @@ public class ExamsController : ControllerBase
     [HttpPost("exams/{examId:int}/scores/import")]
     public async Task<ActionResult<ExcelImportResultDto>> ImportScoresExcel(int examId, IFormFile file)
     {
+        if (!await _access.CanAccessExamAsync(User, examId)) return NotFound();
         if (file is null || file.Length == 0)
             return BadRequest(new { message = "Lütfen bir Excel (.xlsx) dosyası seçin." });
 
@@ -401,6 +421,19 @@ public class ExamsController : ControllerBase
 
         await _db.SaveChangesAsync();
         return Ok(new ExcelImportResultDto(islenenHucre, eklenenOgrenci, uyarilar));
+    }
+
+    private async Task<string?> ValidateDocsBelongToCourseAsync(int courseId, List<CreateQuestionInput> sorular)
+    {
+        var ids = sorular.SelectMany(q => q.Katkilar).Select(k => k.DocId).Distinct().ToList();
+        if (ids.Count == 0) return null;
+        var valid = await _db.DersOgrenmeCiktilari
+            .Where(d => d.DersId == courseId && ids.Contains(d.Id))
+            .Select(d => d.Id)
+            .ToListAsync();
+        return ids.Except(valid).Any()
+            ? "Soru katkıları yalnızca bu dersin öğrenme çıktılarına bağlanabilir."
+            : null;
     }
 
     private static string? ValidateQuestions(List<CreateQuestionInput> sorular)

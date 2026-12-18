@@ -117,7 +117,7 @@ public class MedekAnalysisTests
             .Options;
 
         await using var db = new MedekDbContext(options);
-        await DbSeeder.SeedAsync(db);
+        await DbSeeder.SeedAsync(db, new SeedOptions("Test-parolasi-1", "Test-parolasi-2"));
 
         var vize = await db.Sinavlar.FirstAsync(s => s.Tur == "Vize");
         var report = await _service.GetExamAnalysisAsync(db, vize.Id);

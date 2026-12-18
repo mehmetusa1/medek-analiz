@@ -6,6 +6,7 @@ using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.EntityFrameworkCore;
 
 namespace Medek.Api.Controllers;
@@ -15,9 +16,19 @@ namespace Medek.Api.Controllers;
 public class AuthController : ControllerBase
 {
     private readonly MedekDbContext _db;
+    private readonly LoginHints _hints;
 
-    public AuthController(MedekDbContext db) => _db = db;
+    public AuthController(MedekDbContext db, LoginHints hints)
+    {
+        _db = db;
+        _hints = hints;
+    }
 
+    /// <summary>Giriş ekranı deneme hesaplarını gösterebilir mi? Yalnızca yerel LocalDB kurulumunda.</summary>
+    [HttpGet("hints")]
+    public ActionResult<object> Hints() => Ok(new { demoHesaplar = _hints.ShowDemoAccounts });
+
+    [EnableRateLimiting("login")]
     [HttpPost("login")]
     public async Task<ActionResult<UserDto>> Login([FromBody] LoginRequest req)
     {

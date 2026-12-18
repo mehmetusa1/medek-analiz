@@ -17,17 +17,20 @@ public class AnalysisController : ControllerBase
     private readonly MedekDbContext _db;
     private readonly MedekAnalysisService _analysis;
     private readonly ExportService _export;
+    private readonly CourseAccessService _access;
 
-    public AnalysisController(MedekDbContext db, MedekAnalysisService analysis, ExportService export)
+    public AnalysisController(MedekDbContext db, MedekAnalysisService analysis, ExportService export, CourseAccessService access)
     {
         _db = db;
         _analysis = analysis;
         _export = export;
+        _access = access;
     }
 
     [HttpGet("exams/{examId:int}/analysis")]
     public async Task<ActionResult<ExamAnalysisReportDto>> GetExamAnalysis(int examId)
     {
+        if (!await _access.CanAccessExamAsync(User, examId)) return NotFound();
         var report = await _analysis.GetExamAnalysisAsync(_db, examId);
         if (report is null) return NotFound();
         return Ok(report);
@@ -36,6 +39,7 @@ public class AnalysisController : ControllerBase
     [HttpGet("courses/{courseId:int}/comparison")]
     public async Task<ActionResult<CourseComparisonDto>> GetCourseComparison(int courseId)
     {
+        if (!await _access.CanAccessCourseAsync(User, courseId)) return NotFound();
         var comparison = await _analysis.GetCourseComparisonAsync(_db, courseId);
         if (comparison is null) return NotFound();
         return Ok(comparison);
@@ -44,6 +48,7 @@ public class AnalysisController : ControllerBase
     [HttpPost("exams/{examId:int}/analysis/snapshot")]
     public async Task<IActionResult> SaveSnapshot(int examId)
     {
+        if (!await _access.CanAccessExamAsync(User, examId)) return NotFound();
         var report = await _analysis.GetExamAnalysisAsync(_db, examId);
         if (report is null) return NotFound();
 
@@ -64,6 +69,7 @@ public class AnalysisController : ControllerBase
     [HttpGet("exams/{examId:int}/export/excel")]
     public async Task<IActionResult> ExportExcel(int examId)
     {
+        if (!await _access.CanAccessExamAsync(User, examId)) return NotFound();
         var report = await _analysis.GetExamAnalysisAsync(_db, examId);
         if (report is null) return NotFound();
 
@@ -75,6 +81,7 @@ public class AnalysisController : ControllerBase
     [HttpGet("exams/{examId:int}/export/pdf")]
     public async Task<IActionResult> ExportPdf(int examId)
     {
+        if (!await _access.CanAccessExamAsync(User, examId)) return NotFound();
         var report = await _analysis.GetExamAnalysisAsync(_db, examId);
         if (report is null) return NotFound();
 
@@ -87,6 +94,7 @@ public class AnalysisController : ControllerBase
     [HttpGet("courses/{courseId:int}/improvements")]
     public async Task<ActionResult<List<ImprovementDto>>> GetImprovements(int courseId)
     {
+        if (!await _access.CanAccessCourseAsync(User, courseId)) return NotFound();
         var list = await _db.IyilestirmeFaaliyetleri
             .Include(i => i.Doc)
             .Where(i => i.DersId == courseId)
@@ -102,6 +110,7 @@ public class AnalysisController : ControllerBase
     [HttpPost("courses/{courseId:int}/improvements")]
     public async Task<ActionResult<ImprovementDto>> CreateImprovement(int courseId, [FromBody] UpsertImprovementRequest req)
     {
+        if (!await _access.CanAccessCourseAsync(User, courseId)) return NotFound();
         var doc = await _db.DersOgrenmeCiktilari.FirstOrDefaultAsync(d => d.Id == req.DocId && d.DersId == courseId);
         if (doc is null) return BadRequest(new { message = "Geçerli bir DÖÇ seçilmelidir." });
 
@@ -131,6 +140,7 @@ public class AnalysisController : ControllerBase
     [HttpPut("improvements/{id:int}")]
     public async Task<ActionResult<ImprovementDto>> UpdateImprovement(int id, [FromBody] UpsertImprovementRequest req)
     {
+        if (!await _access.CanAccessImprovementAsync(User, id)) return NotFound();
         var entity = await _db.IyilestirmeFaaliyetleri.Include(i => i.Doc).FirstOrDefaultAsync(i => i.Id == id);
         if (entity is null) return NotFound();
 
@@ -153,6 +163,7 @@ public class AnalysisController : ControllerBase
     [HttpDelete("improvements/{id:int}")]
     public async Task<IActionResult> DeleteImprovement(int id)
     {
+        if (!await _access.CanAccessImprovementAsync(User, id)) return NotFound();
         var entity = await _db.IyilestirmeFaaliyetleri.FindAsync(id);
         if (entity is null) return NotFound();
         _db.IyilestirmeFaaliyetleri.Remove(entity);
@@ -163,6 +174,7 @@ public class AnalysisController : ControllerBase
     [HttpPost("exams/{examId:int}/improvements/auto-suggest")]
     public async Task<ActionResult<List<ImprovementDto>>> AutoSuggestImprovements(int examId)
     {
+        if (!await _access.CanAccessExamAsync(User, examId)) return NotFound();
         var report = await _analysis.GetExamAnalysisAsync(_db, examId);
         if (report is null) return NotFound();
 

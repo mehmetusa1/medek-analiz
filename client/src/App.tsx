@@ -163,7 +163,7 @@ export default function App() {
   if (!authChecked) {
     return (
       <div className="login-cover" style={{ justifyContent: 'center', alignItems: 'center' }}>
-        <div className="display-section">YÜKLENİYOR...</div>
+        <div className="display-section">Yükleniyor...</div>
       </div>
     );
   }
@@ -250,6 +250,7 @@ export default function App() {
             activeCourse={activeCourse}
             pcs={pcs}
             docs={docs}
+            isAdmin={user.rol === 'Yonetici'}
             onRefresh={(cid) => refreshAll(cid)}
             notify={notify}
           />

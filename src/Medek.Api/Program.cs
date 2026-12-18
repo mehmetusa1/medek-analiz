@@ -1,6 +1,8 @@
+using System.Threading.RateLimiting;
 using Medek.Api.Data;
 using Medek.Api.Services;
 using Microsoft.AspNetCore.Authentication.Cookies;
+using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.EntityFrameworkCore;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -24,8 +26,32 @@ builder.Services.AddDbContext<MedekDbContext>(options =>
         options.UseSqlServer(rawConnection);
 });
 
+// Örnek hesap parolaları: yerel LocalDB'de bilinen deneme parolası varsayılandır ve giriş ekranında gösterilir.
+// Sunucuda (PostgreSQL) parolalar ortam değişkeninden gelmek zorundadır; hiçbir parola kodda tutulmaz.
+const string LocalDemoPassword = "Medek2026!";
+var adminPasswordSetting = builder.Configuration["Seed:AdminPassword"];
+var teacherPasswordSetting = builder.Configuration["Seed:TeacherPassword"];
+var useLocalDemoPasswords = dbProvider == DbProvider.SqlServer
+    && string.IsNullOrWhiteSpace(adminPasswordSetting) && string.IsNullOrWhiteSpace(teacherPasswordSetting);
+var seedOptions = useLocalDemoPasswords
+    ? new SeedOptions(LocalDemoPassword, LocalDemoPassword)
+    : new SeedOptions(adminPasswordSetting, teacherPasswordSetting);
+builder.Services.AddSingleton(new LoginHints(useLocalDemoPasswords));
+
 builder.Services.AddScoped<MedekAnalysisService>();
 builder.Services.AddScoped<ExportService>();
+builder.Services.AddScoped<CourseAccessService>();
+
+// Sunucu HTTPS'i bir ara sunucu (Render vb.) sonlandırır; gerçek istemci adresi/protokolü başlıklardan okunur.
+if (builder.Configuration.GetValue<bool>("Security:TrustForwardedHeaders"))
+{
+    builder.Services.Configure<ForwardedHeadersOptions>(o =>
+    {
+        o.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto;
+        o.KnownIPNetworks.Clear();
+        o.KnownProxies.Clear();
+    });
+}
 
 builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)
     .AddCookie(options =>
@@ -33,35 +59,71 @@ builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationSc
         options.Cookie.Name = "Medek.Auth";
         options.Cookie.HttpOnly = true;
         options.Cookie.SameSite = SameSiteMode.Lax;
+        options.Cookie.SecurePolicy = builder.Configuration.GetValue<bool>("Security:SecureCookies")
+            ? CookieSecurePolicy.Always
+            : CookieSecurePolicy.SameAsRequest;
         options.Events.OnRedirectToLogin = ctx =>
         {
             ctx.Response.StatusCode = StatusCodes.Status401Unauthorized;
             return Task.CompletedTask;
         };
-        options.Events.OnRedirectToAccessDenied = ctx =>
+        options.Events.OnRedirectToAccessDenied = async ctx =>
         {
             ctx.Response.StatusCode = StatusCodes.Status403Forbidden;
-            return Task.CompletedTask;
+            ctx.Response.ContentType = "application/json; charset=utf-8";
+            await ctx.Response.WriteAsync("{\"message\":\"Bu işlem için yönetici yetkisi gerekir.\"}");
         };
     });
 
 builder.Services.AddAuthorization();
 
+// Parola denemesini yavaşlat: aynı adresten dakikada en fazla 10 giriş denemesi
+builder.Services.AddRateLimiter(options =>
+{
+    options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+    options.AddPolicy("login", httpContext =>
+        RateLimitPartition.GetFixedWindowLimiter(
+            httpContext.Connection.RemoteIpAddress?.ToString() ?? "bilinmiyor",
+            _ => new FixedWindowRateLimiterOptions
+            {
+                PermitLimit = 10,
+                Window = TimeSpan.FromMinutes(1),
+                QueueLimit = 0
+            }));
+    options.OnRejected = async (ctx, ct) =>
+    {
+        ctx.HttpContext.Response.ContentType = "application/json; charset=utf-8";
+        await ctx.HttpContext.Response.WriteAsync("{\"message\":\"Çok fazla deneme yapıldı. Bir dakika sonra tekrar deneyin.\"}", ct);
+    };
+});
+
 var app = builder.Build();
 
-// İlk çalıştırmada veritabanını ve 13 tabloyu oluştur, örnek verileri yükle.
-// Not: EnsureCreated var olan bir şemayı güncellemez; ileride tablo değişirse EF migration gerekir.
+if (builder.Configuration.GetValue<bool>("Security:TrustForwardedHeaders"))
+    app.UseForwardedHeaders();
+
+// İlk çalıştırmada veritabanını oluştur ve örnek verileri yükle.
+// PostgreSQL: projede migration varsa onlar uygulanır (şema güvenle güncellenir).
+// SQL Server LocalDB (yerel geliştirme): EnsureCreated; var olan şemayı güncellemez, değişiklikte yerel veritabanı silinip yeniden kurulur.
 using (var scope = app.Services.CreateScope())
 {
     var db = scope.ServiceProvider.GetRequiredService<MedekDbContext>();
+    var log = scope.ServiceProvider.GetRequiredService<ILogger<Program>>();
     try
     {
-        await db.Database.EnsureCreatedAsync();
-        await DbSeeder.SeedAsync(db);
+        if (dbProvider == DbProvider.Postgres && db.Database.GetMigrations().Any())
+            await db.Database.MigrateAsync();
+        else
+            await db.Database.EnsureCreatedAsync();
+        await DbSeeder.SeedAsync(db, seedOptions);
+    }
+    catch (SeedConfigurationException ex)
+    {
+        log.LogCritical("{Mesaj}", ex.Message);
+        Environment.Exit(1);
     }
     catch (Exception ex) when (ex is System.Data.Common.DbException or InvalidOperationException or TimeoutException)
     {
-        var log = scope.ServiceProvider.GetRequiredService<ILogger<Program>>();
         var ipucu = dbProvider == DbProvider.SqlServer
             ? "LocalDB kapalı olabilir; şu komutla başlatın: sqllocaldb start MSSQLLocalDB (BASLAT.bat bunu kendiliğinden yapar)."
             : "Sunucu adresini, kullanıcı/parolayı ve SSL ayarını kontrol edin (ConnectionStrings__DefaultConnection).";
@@ -79,6 +141,7 @@ if (app.Environment.IsDevelopment())
 app.UseDefaultFiles();
 app.UseStaticFiles();
 
+app.UseRateLimiter();
 app.UseAuthentication();
 app.UseAuthorization();
 

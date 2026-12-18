@@ -44,6 +44,9 @@ async function demoRequest<T>(url: string, init?: RequestInit): Promise<T> {
     sessionStorage.setItem('medekDemoUser', user.eposta);
     return user as T;
   }
+  if (url === '/api/auth/hints') {
+    return { demoHesaplar: true } as T;
+  }
   if (url === '/api/auth/logout') {
     sessionStorage.removeItem('medekDemoUser');
     return { ok: true } as T;
@@ -92,6 +95,7 @@ async function request<T>(url: string, init?: RequestInit): Promise<T> {
 export const api = {
   // Auth
   me: () => request<User>('/api/auth/me'),
+  loginHints: () => request<{ demoHesaplar: boolean }>('/api/auth/hints'),
   login: (eposta: string, parola: string) =>
     request<User>('/api/auth/login', { method: 'POST', body: JSON.stringify({ eposta, parola }) }),
   logout: () => request<{ ok: boolean }>('/api/auth/logout', { method: 'POST' }),

@@ -2,6 +2,7 @@ using System.Security.Claims;
 using Medek.Api.Data;
 using Medek.Api.Dtos;
 using Medek.Api.Models;
+using Medek.Api.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -14,8 +15,13 @@ namespace Medek.Api.Controllers;
 public class CoursesController : ControllerBase
 {
     private readonly MedekDbContext _db;
+    private readonly CourseAccessService _access;
 
-    public CoursesController(MedekDbContext db) => _db = db;
+    public CoursesController(MedekDbContext db, CourseAccessService access)
+    {
+        _db = db;
+        _access = access;
+    }
 
     // --- PROGRAMLAR ---
     [HttpGet("programs")]
@@ -28,6 +34,7 @@ public class CoursesController : ControllerBase
         return Ok(list);
     }
 
+    [Authorize(Roles = CourseAccessService.AdminRole)]
     [HttpPost("programs")]
     public async Task<ActionResult<ProgramDto>> CreateProgram([FromBody] CreateProgramRequest req)
     {
@@ -54,6 +61,7 @@ public class CoursesController : ControllerBase
         return Ok(list);
     }
 
+    [Authorize(Roles = CourseAccessService.AdminRole)]
     [HttpPost("programs/{programId:int}/pcs")]
     public async Task<ActionResult<ProgramCiktisiDto>> CreatePc(int programId, [FromBody] UpsertProgramCiktisiRequest req)
     {
@@ -77,6 +85,7 @@ public class CoursesController : ControllerBase
         return Ok(new ProgramCiktisiDto(entity.Id, entity.ProgramId, entity.Kod, entity.Aciklama, entity.Sira));
     }
 
+    [Authorize(Roles = CourseAccessService.AdminRole)]
     [HttpPut("pcs/{id:int}")]
     public async Task<ActionResult<ProgramCiktisiDto>> UpdatePc(int id, [FromBody] UpsertProgramCiktisiRequest req)
     {
@@ -90,6 +99,7 @@ public class CoursesController : ControllerBase
         return Ok(new ProgramCiktisiDto(entity.Id, entity.ProgramId, entity.Kod, entity.Aciklama, entity.Sira));
     }
 
+    [Authorize(Roles = CourseAccessService.AdminRole)]
     [HttpDelete("pcs/{id:int}")]
     public async Task<IActionResult> DeletePc(int id)
     {
@@ -107,7 +117,7 @@ public class CoursesController : ControllerBase
     [HttpGet("courses")]
     public async Task<ActionResult<List<CourseSummaryDto>>> GetCourses()
     {
-        var list = await _db.Dersler
+        var list = await _access.VisibleCourses(User)
             .Include(d => d.Program)
             .Include(d => d.OgretimElemani)
             .Include(d => d.DersOgrenmeCiktilari)
@@ -172,6 +182,7 @@ public class CoursesController : ControllerBase
     [HttpPut("courses/{id:int}/thresholds")]
     public async Task<ActionResult<ThresholdsDto>> UpdateThresholds(int id, [FromBody] UpdateThresholdsRequest req)
     {
+        if (!await _access.CanAccessCourseAsync(User, id)) return NotFound();
         if (!(req.CokIyi > req.Yeterli && req.Yeterli > req.Gelistirilmeli && req.Gelistirilmeli > 0 && req.CokIyi <= 100))
             return BadRequest(new { message = "Eşikler geçerli sırayla olmalıdır: 100 >= Çok İyi > Yeterli > Geliştirilmeli > 0." });
 
@@ -189,6 +200,7 @@ public class CoursesController : ControllerBase
     [HttpDelete("courses/{id:int}")]
     public async Task<IActionResult> DeleteCourse(int id)
     {
+        if (!await _access.CanAccessCourseAsync(User, id)) return NotFound();
         var ders = await _db.Dersler
             .Include(d => d.Ogrenciler)
             .Include(d => d.Sinavlar).ThenInclude(s => s.Sorular)
@@ -217,6 +229,7 @@ public class CoursesController : ControllerBase
     [HttpGet("courses/{courseId:int}/docs")]
     public async Task<ActionResult<List<DocDto>>> GetDocs(int courseId)
     {
+        if (!await _access.CanAccessCourseAsync(User, courseId)) return NotFound();
         var list = await _db.DersOgrenmeCiktilari
             .Where(d => d.DersId == courseId)
             .OrderBy(d => d.Sira).ThenBy(d => d.Kod)
@@ -228,6 +241,7 @@ public class CoursesController : ControllerBase
     [HttpPost("courses/{courseId:int}/docs")]
     public async Task<ActionResult<DocDto>> CreateDoc(int courseId, [FromBody] UpsertDocRequest req)
     {
+        if (!await _access.CanAccessCourseAsync(User, courseId)) return NotFound();
         if (string.IsNullOrWhiteSpace(req.Kod) || string.IsNullOrWhiteSpace(req.Aciklama))
             return BadRequest(new { message = "DÖÇ kodu ve açıklaması zorunludur." });
 
@@ -253,6 +267,7 @@ public class CoursesController : ControllerBase
     [HttpPut("docs/{id:int}")]
     public async Task<ActionResult<DocDto>> UpdateDoc(int id, [FromBody] UpsertDocRequest req)
     {
+        if (!await _access.CanAccessDocAsync(User, id)) return NotFound();
         var entity = await _db.DersOgrenmeCiktilari.FindAsync(id);
         if (entity is null) return NotFound();
 
@@ -269,6 +284,7 @@ public class CoursesController : ControllerBase
     [HttpDelete("docs/{id:int}")]
     public async Task<IActionResult> DeleteDoc(int id)
     {
+        if (!await _access.CanAccessDocAsync(User, id)) return NotFound();
         var entity = await _db.DersOgrenmeCiktilari.FindAsync(id);
         if (entity is null) return NotFound();
 
@@ -284,6 +300,7 @@ public class CoursesController : ControllerBase
     [HttpGet("courses/{courseId:int}/matrix")]
     public async Task<ActionResult<MatrixResponseDto>> GetMatrix(int courseId)
     {
+        if (!await _access.CanAccessCourseAsync(User, courseId)) return NotFound();
         var ders = await _db.Dersler.FindAsync(courseId);
         if (ders is null) return NotFound();
 
@@ -311,6 +328,7 @@ public class CoursesController : ControllerBase
     [HttpPut("courses/{courseId:int}/matrix")]
     public async Task<IActionResult> SaveMatrix(int courseId, [FromBody] SaveMatrixRequest req)
     {
+        if (!await _access.CanAccessCourseAsync(User, courseId)) return NotFound();
         if (req.Hucreler.Any(h => h.IliskiAgirligi < 0 || h.IliskiAgirligi > 3))
             return BadRequest(new { message = "İlişki ağırlıkları 0 ile 3 arasında olmalıdır." });
 
@@ -319,6 +337,9 @@ public class CoursesController : ControllerBase
             .Select(d => d.Id)
             .ToListAsync();
 
+        var programId = await _db.Dersler.Where(d => d.Id == courseId).Select(d => d.ProgramId).FirstOrDefaultAsync();
+        var pcIds = await _db.ProgramCiktilari.Where(p => p.ProgramId == programId).Select(p => p.Id).ToListAsync();
+
         var existing = await _db.CiktiIliskileri
             .Where(c => docIds.Contains(c.DocId))
             .ToListAsync();
@@ -326,7 +347,7 @@ public class CoursesController : ControllerBase
         var existingMap = existing.ToDictionary(x => (x.DocId, x.PcId));
         foreach (var cell in req.Hucreler)
         {
-            if (!docIds.Contains(cell.DocId)) continue;
+            if (!docIds.Contains(cell.DocId) || !pcIds.Contains(cell.PcId)) continue;
 
             if (existingMap.TryGetValue((cell.DocId, cell.PcId), out var item))
             {

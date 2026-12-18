@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 import { api } from '../api';
 import type { User } from '../types';
 
@@ -7,8 +7,23 @@ interface Props {
 }
 
 export function LoginView({ onSuccess }: Props) {
-  const [eposta, setEposta] = useState('hoca@medek.edu.tr');
-  const [parola, setParola] = useState('Medek2026!');
+  const [eposta, setEposta] = useState('');
+  const [parola, setParola] = useState('');
+  // Deneme hesapları yalnızca yerel kurulumda ve çevrimiçi demoda gösterilir; sunucu sürümünde asla.
+  const [demoHesaplar, setDemoHesaplar] = useState(false);
+
+  useEffect(() => {
+    api
+      .loginHints()
+      .then((h) => {
+        if (h.demoHesaplar) {
+          setDemoHesaplar(true);
+          setEposta('hoca@medek.edu.tr');
+          setParola('Medek2026!');
+        }
+      })
+      .catch(() => undefined);
+  }, []);
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -56,9 +71,11 @@ export function LoginView({ onSuccess }: Props) {
           <form onSubmit={handleSubmit}>
             <div className="field">
               <label htmlFor="email">E-posta Adresi</label>
-              <span id="email-hint" className="hint">
-                Örnek: hoca@medek.edu.tr
-              </span>
+              {demoHesaplar && (
+                <span id="email-hint" className="hint">
+                  Örnek: hoca@medek.edu.tr
+                </span>
+              )}
               <input
                 id="email"
                 name="email"
@@ -70,7 +87,7 @@ export function LoginView({ onSuccess }: Props) {
                 spellCheck={false}
                 enterKeyHint="next"
                 required
-                aria-describedby="email-hint"
+                aria-describedby={demoHesaplar ? 'email-hint' : undefined}
                 data-error="email-error"
               />
               <div id="email-error" className="error-msg">
@@ -125,6 +142,7 @@ export function LoginView({ onSuccess }: Props) {
             </button>
           </form>
 
+          {demoHesaplar && (
           <div style={{ marginTop: '1.5rem', display: 'flex', gap: '1rem', flexWrap: 'wrap', fontSize: '0.8rem' }}>
             <button
               type="button"
@@ -147,25 +165,40 @@ export function LoginView({ onSuccess }: Props) {
               Yönetici Hesabı
             </button>
           </div>
+          )}
         </section>
       </main>
 
       <footer className="bottom-strip" style={{ paddingInline: 0 }}>
-        <span>
-          <span className="muted">Öğretim Elemanı</span>
-          <br />
-          hoca@medek.edu.tr · Medek2026!
-        </span>
-        <span>
-          <span className="muted">Yönetici</span>
-          <br />
-          admin@medek.edu.tr · Medek2026!
-        </span>
-        <span>
-          <span className="muted">Deneme hesapları</span>
-          <br />
-          2026–2027
-        </span>
+        {demoHesaplar ? (
+          <>
+            <span>
+              <span className="muted">Öğretim Elemanı</span>
+              <br />
+              hoca@medek.edu.tr · Medek2026!
+            </span>
+            <span>
+              <span className="muted">Yönetici</span>
+              <br />
+              admin@medek.edu.tr · Medek2026!
+            </span>
+            <span>
+              <span className="muted">Deneme hesapları</span>
+              <br />
+              2026–2027
+            </span>
+          </>
+        ) : (
+          <>
+            <span />
+            <span>
+              <span className="muted">Hesabınız yoksa</span>
+              <br />
+              bölüm yöneticinizle iletişime geçin
+            </span>
+            <span />
+          </>
+        )}
       </footer>
     </div>
   );

@@ -4,12 +4,35 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Medek.Api.Data;
 
+/// <summary>Örnek hesapların parolaları. Sunucuda ortam değişkeninden gelir (Seed__AdminPassword, Seed__TeacherPassword).</summary>
+public sealed record SeedOptions(string? AdminPassword, string? TeacherPassword);
+
+/// <summary>Başlangıç verisi için gerekli ayar eksik ya da geçersiz.</summary>
+public sealed class SeedConfigurationException(string message) : Exception(message);
+
 public static class DbSeeder
 {
-    public static async Task SeedAsync(MedekDbContext db)
+    private const int MinPasswordLength = 10;
+
+    private static string RequirePassword(string? value, string envName)
     {
+        if (string.IsNullOrWhiteSpace(value))
+            throw new SeedConfigurationException(
+                $"Veritabanı boş ve örnek hesaplar oluşturulacak, ama {envName} ortam değişkeni tanımlı değil. " +
+                "Parolayı ortam değişkeni olarak verin (kodda ya da depoda tutmayın).");
+        if (value.Length < MinPasswordLength)
+            throw new SeedConfigurationException($"{envName} en az {MinPasswordLength} karakter olmalıdır.");
+        return value;
+    }
+
+    public static async Task SeedAsync(MedekDbContext db, SeedOptions options)
+    {
+        // Kullanıcılar zaten varsa hiçbir şey yapma (parola ayarı da gerekmez)
         if (await db.Kullanicilar.AnyAsync())
             return;
+
+        var adminPassword = RequirePassword(options.AdminPassword, "Seed__AdminPassword");
+        var teacherPassword = RequirePassword(options.TeacherPassword, "Seed__TeacherPassword");
 
         // 1. Kullanıcılar (Örnek Yönetici & Öğretim Elemanı)
         var yonetici = new Kullanici
@@ -17,14 +40,14 @@ public static class DbSeeder
             AdSoyad = "Dr. Öğr. Üyesi Ayşe Kaya",
             Eposta = "admin@medek.edu.tr",
             Rol = "Yonetici",
-            ParolaOzeti = PasswordService.HashPassword("Medek2026!")
+            ParolaOzeti = PasswordService.HashPassword(adminPassword)
         };
         var hoca = new Kullanici
         {
             AdSoyad = "Öğr. Gör. Mehmet Yılmaz",
             Eposta = "hoca@medek.edu.tr",
             Rol = "OgretimElemani",
-            ParolaOzeti = PasswordService.HashPassword("Medek2026!")
+            ParolaOzeti = PasswordService.HashPassword(teacherPassword)
         };
         db.Kullanicilar.AddRange(yonetici, hoca);
         await db.SaveChangesAsync();

@@ -8,11 +8,12 @@ interface Props {
   activeCourse: CourseSummary | null;
   pcs: ProgramCiktisi[];
   docs: DocItem[];
+  isAdmin: boolean;
   onRefresh: (selectCourseId?: number) => Promise<void>;
   notify: (msg: string, isError?: boolean) => void;
 }
 
-export function OutcomesView({ programs, courses, activeCourse, pcs, docs, onRefresh, notify }: Props) {
+export function OutcomesView({ programs, courses, activeCourse, pcs, docs, isAdmin, onRefresh, notify }: Props) {
   const [openDrawer, setOpenDrawer] = useState<'none' | 'course' | 'doc' | 'pc'>('none');
 
   // Yeni Ders
@@ -137,12 +138,14 @@ export function OutcomesView({ programs, courses, activeCourse, pcs, docs, onRef
             >
               + Yeni Ders Çıktısı
             </button>
-            <button
-              className={`btn btn-sm ${openDrawer === 'pc' ? 'btn-primary' : ''}`}
-              onClick={() => setOpenDrawer(openDrawer === 'pc' ? 'none' : 'pc')}
-            >
-              + Yeni Program Çıktısı
-            </button>
+            {isAdmin && (
+              <button
+                className={`btn btn-sm ${openDrawer === 'pc' ? 'btn-primary' : ''}`}
+                onClick={() => setOpenDrawer(openDrawer === 'pc' ? 'none' : 'pc')}
+              >
+                + Yeni Program Çıktısı
+              </button>
+            )}
             <button
               className={`btn btn-sm ${openDrawer === 'course' ? 'btn-primary' : ''}`}
               onClick={() => setOpenDrawer(openDrawer === 'course' ? 'none' : 'course')}
@@ -273,7 +276,7 @@ export function OutcomesView({ programs, courses, activeCourse, pcs, docs, onRef
       {/* Ders Öğrenme Çıktıları */}
       <section className="section-block" style={{ marginTop: 0 }}>
         <div className="section-head">
-          <h2 className="display-section">DERS ÖĞRENME ÇIKTILARI ({docs.length}).</h2>
+          <h2 className="display-section">Ders öğrenme çıktıları ({docs.length})</h2>
           <span className="muted" style={{ fontSize: '0.86rem' }}>
             {activeCourse?.kod} — {activeCourse?.ad}
           </span>
@@ -317,7 +320,7 @@ export function OutcomesView({ programs, courses, activeCourse, pcs, docs, onRef
       {/* Program Çıktıları */}
       <section className="section-block">
         <div className="section-head">
-          <h2 className="display-section">PROGRAM ÇIKTILARI ({pcs.length}).</h2>
+          <h2 className="display-section">Program çıktıları ({pcs.length})</h2>
           <span className="muted" style={{ fontSize: '0.86rem' }}>
             {activeCourse?.programAdi}
           </span>
@@ -339,9 +342,11 @@ export function OutcomesView({ programs, courses, activeCourse, pcs, docs, onRef
                   <th className="mono">{pc.kod}</th>
                   <td data-label="Açıklama">{pc.aciklama}</td>
                   <td style={{ textAlign: 'right' }}>
-                    <button className="btn btn-danger btn-sm" onClick={() => handleDeletePc(pc.id)}>
-                      Sil
-                    </button>
+                    {isAdmin && (
+                      <button className="btn btn-danger btn-sm" onClick={() => handleDeletePc(pc.id)}>
+                        Sil
+                      </button>
+                    )}
                   </td>
                 </tr>
               ))}
