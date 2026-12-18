@@ -441,8 +441,13 @@ public class ExamsController : ControllerBase
         if (sorular is null || sorular.Count == 0)
             return "Sınavda en az bir soru tanımlanmalıdır.";
 
+        if (sorular.GroupBy(q => q.SoruNo).Any(g => g.Count() > 1))
+            return "Aynı soru numarası birden fazla kez kullanılmış.";
+
         foreach (var q in sorular)
         {
+            if (q.Baslik is { Length: > 200 })
+                return $"Soru {q.SoruNo} konusu en fazla 200 karakter olabilir.";
             if (q.MaksimumPuan <= 0)
                 return $"Soru {q.SoruNo} için maksimum puan 0'dan büyük olmalıdır.";
 

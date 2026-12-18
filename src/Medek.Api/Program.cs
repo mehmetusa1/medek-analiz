@@ -69,12 +69,13 @@ builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationSc
         options.Events.OnValidatePrincipal = async ctx =>
         {
             var db = ctx.HttpContext.RequestServices.GetRequiredService<MedekDbContext>();
-            var uid = CourseAccessService.UserId(ctx.Principal!);
+            var principal = ctx.Principal;
+            var uid = principal is null ? null : CourseAccessService.UserId(principal);
             var current = uid is null ? null : await db.Kullanicilar.AsNoTracking()
                 .Where(k => k.Id == uid).Select(k => new { k.Rol, k.ParolaOzeti }).FirstOrDefaultAsync();
-            if (current is null
-                || ctx.Principal!.FindFirstValue(AuthController.StampClaim) != PasswordPolicy.Stamp(current.ParolaOzeti)
-                || !ctx.Principal.IsInRole(current.Rol))
+            if (principal is null || current is null
+                || principal.FindFirstValue(AuthController.StampClaim) != PasswordPolicy.Stamp(current.ParolaOzeti)
+                || !principal.IsInRole(current.Rol))
             {
                 ctx.RejectPrincipal();
                 await ctx.HttpContext.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);

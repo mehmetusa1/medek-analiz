@@ -13,6 +13,7 @@ import {
 import { Bar, Line } from 'react-chartjs-2';
 import { api, downloadUrl } from '../api';
 import type { CourseComparison, ExamAnalysisReport } from '../types';
+import { questionLabel } from '../utils/questionLabel';
 
 ChartJS.register(CategoryScale, LinearScale, BarElement, PointElement, LineElement, Title, Tooltip, Legend);
 
@@ -74,7 +75,7 @@ export function AnalysisView({ report, comparison, notify }: Props) {
   }
 
   const questionChartData = {
-    labels: report.soruAnalizleri.map((q) => `Soru ${q.soruNo}`),
+    labels: report.soruAnalizleri.map((q) => questionLabel(q.soruNo, q.baslik)),
     datasets: [
       {
         label: 'Soru Başarı Yüzdesi',
@@ -283,7 +284,7 @@ export function AnalysisView({ report, comparison, notify }: Props) {
                 <tbody>
                   {report.soruAnalizleri.map((q) => (
                     <tr key={q.soruId}>
-                      <th>Soru {q.soruNo}</th>
+                      <th>{questionLabel(q.soruNo, q.baslik)}</th>
                       <td data-label="Tam Puan" className="mono">
                         {q.maksimumPuan}
                       </td>

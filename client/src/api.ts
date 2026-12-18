@@ -169,6 +169,17 @@ export const api = {
       sorular: { soruNo: number; baslik: string; maksimumPuan: number; katkilar: { docId: number; katkiYuzdesi: number }[] }[];
     }
   ) => request<ExamDetail>(`/api/courses/${courseId}/exams`, { method: 'POST', body: JSON.stringify(body) }),
+  updateExam: (
+    examId: number,
+    body: {
+      ad: string;
+      tur: string;
+      tarih: string;
+      akademikYil: string;
+      donem: string;
+      sorular: { soruNo: number; baslik: string; maksimumPuan: number; katkilar: { docId: number; katkiYuzdesi: number }[] }[];
+    }
+  ) => request<ExamDetail>(`/api/exams/${examId}`, { method: 'PUT', body: JSON.stringify(body) }),
   deleteExam: (examId: number) => request<void>(`/api/exams/${examId}`, { method: 'DELETE' }),
 
   getStudents: (courseId: number) => request<StudentItem[]>(`/api/courses/${courseId}/students`),
