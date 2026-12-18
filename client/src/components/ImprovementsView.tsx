@@ -108,9 +108,7 @@ export function ImprovementsView({ course, docs, report, improvements, onRefresh
       <section className="slide-header">
         <div>
           <h1 className="display-page">
-            SÜREKLİ
-            <br />
-            İYİLEŞTİRME.
+            Sürekli iyileştirme
           </h1>
         </div>
         <div style={{ display: 'flex', flexDirection: 'column', gap: '1.1rem', alignItems: 'flex-start' }}>
@@ -160,7 +158,7 @@ export function ImprovementsView({ course, docs, report, improvements, onRefresh
       {showForm && (
         <form onSubmit={handleCreate} className="drawer-form" style={{ marginTop: '2rem' }}>
           <h2 className="display-section" style={{ marginBottom: '1.25rem' }}>
-            YENİ İYİLEŞTİRME PLANI.
+            Yeni iyileştirme planı
           </h2>
           <div className="split-2">
             <div>
@@ -248,7 +246,7 @@ export function ImprovementsView({ course, docs, report, improvements, onRefresh
       {/* Kayıtlı İyileştirme Faaliyetleri */}
       <section className="section-block" style={{ marginTop: 0, borderTop: 'none' }}>
         <div className="section-head">
-          <h2 className="display-section">PLANLANAN VE TAMAMLANAN ÇALIŞMALAR ({improvements.length}).</h2>
+          <h2 className="display-section">Planlanan ve tamamlanan çalışmalar ({improvements.length})</h2>
           <span className="muted" style={{ fontSize: '0.84rem' }}>
             Durumu değiştirmek için üzerine tıklayın.
           </span>

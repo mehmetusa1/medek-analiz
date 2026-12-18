@@ -183,9 +183,7 @@ export function ExamsScoresView({ course, docs, exams, activeExamId, onSelectExa
       <section className="slide-header">
         <div>
           <h1 className="display-page">
-            SINAV VE
-            <br />
-            PUANLAR.
+            Sınav ve puanlar
           </h1>
         </div>
         <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem', alignItems: 'flex-start' }}>
@@ -213,7 +211,7 @@ export function ExamsScoresView({ course, docs, exams, activeExamId, onSelectExa
       {showNewExam && (
         <form onSubmit={handleCreateExam} className="drawer-form">
           <h2 className="display-section" style={{ marginBottom: '1.25rem' }}>
-            YENİ SINAV OLUŞTUR.
+            Yeni sınav oluştur
           </h2>
           <div style={{ display: 'grid', gridTemplateColumns: '2fr 1fr 1fr', gap: '1rem', marginBottom: '1.5rem' }}>
             <div className="field">
@@ -341,7 +339,7 @@ export function ExamsScoresView({ course, docs, exams, activeExamId, onSelectExa
         <section className="section-block" style={{ marginTop: 0 }}>
           <div className="section-head">
             <div>
-              <h2 className="display-section">{grid.sinavAd.toUpperCase()}.</h2>
+              <h2 className="display-section">{grid.sinavAd}</h2>
               <p className="muted" style={{ fontSize: '0.84rem', margin: '0.35rem 0 0' }}>
                 Boş bırakılan kutular puan girilmedi olarak sayılır; 0 yazılırsa öğrenci değerlendirilmiş sayılır.
               </p>

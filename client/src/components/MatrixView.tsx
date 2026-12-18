@@ -71,9 +71,7 @@ export function MatrixView({ course, onMatrixSaved, notify }: Props) {
       <section className="slide-header">
         <div>
           <h1 className="display-page">
-            ÇIKTI
-            <br />
-            İLİŞKİLERİ.
+            Çıktı ilişkileri
           </h1>
         </div>
         <div style={{ display: 'flex', flexDirection: 'column', gap: '1.1rem', alignItems: 'flex-start' }}>

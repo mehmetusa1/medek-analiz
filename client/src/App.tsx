@@ -21,12 +21,12 @@ import type {
 import { initAriaInvalidSync } from './utils/ariaSync';
 
 const NAV_ITEMS: { key: TabKey; label: string }[] = [
-  { key: 'dashboard', label: 'ÖZET' },
-  { key: 'outcomes', label: 'DERS VE ÇIKTILAR' },
-  { key: 'matrix', label: 'ÇIKTI İLİŞKİLERİ' },
-  { key: 'exams', label: 'SINAV VE PUANLAR' },
-  { key: 'analysis', label: 'SONUÇLAR VE RAPOR' },
-  { key: 'puko', label: 'İYİLEŞTİRME' },
+  { key: 'dashboard', label: 'Özet' },
+  { key: 'outcomes', label: 'Ders ve çıktılar' },
+  { key: 'matrix', label: 'Çıktı ilişkileri' },
+  { key: 'exams', label: 'Sınav ve puanlar' },
+  { key: 'analysis', label: 'Sonuçlar ve rapor' },
+  { key: 'puko', label: 'İyileştirme' },
 ];
 
 export default function App() {

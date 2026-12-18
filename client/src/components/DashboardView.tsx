@@ -24,7 +24,7 @@ export function DashboardView({ course, exams, report, improvements, onNavigate,
   if (!course) {
     return (
       <div>
-        <h1 className="display-page">HENÜZ DERS YOK.</h1>
+        <h1 className="display-page">Henüz ders yok</h1>
         <p className="page-lead" style={{ margin: '1.5rem 0' }}>
           Başlamak için ilk dersinizi ve öğrenme çıktılarını tanımlayın.
         </p>
@@ -61,9 +61,7 @@ export function DashboardView({ course, exams, report, improvements, onNavigate,
       <section className="slide-header">
         <div>
           <h1 className="display-page">
-            GENEL
-            <br />
-            ÖZET.
+            Genel özet
           </h1>
         </div>
         <div>
@@ -122,7 +120,7 @@ export function DashboardView({ course, exams, report, improvements, onNavigate,
       {/* Öğrenme Çıktıları Başarı Listesi */}
       <section className="section-block" style={{ marginTop: 0, borderTop: 'none' }}>
         <div className="section-head">
-          <h2 className="display-section">ÖĞRENME ÇIKTILARI SIRALAMASI.</h2>
+          <h2 className="display-section">Öğrenme çıktıları sıralaması</h2>
           <div style={{ display: 'flex', gap: '0.75rem', flexWrap: 'wrap' }}>
             <button className="btn btn-sm" onClick={() => setShowThresholds((v) => !v)}>
               {showThresholds ? 'Eşik Ayarını Kapat' : 'Başarı Eşiklerini Düzenle'}

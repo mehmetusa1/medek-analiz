@@ -22,21 +22,22 @@ interface Props {
   notify: (msg: string, isError?: boolean) => void;
 }
 
-const baseGridColor = 'rgba(255,255,255,0.08)';
-const tickColor = '#8c8c8c';
+const chartFont = "Bahnschrift, 'Arial Narrow', 'Segoe UI', sans-serif";
+const baseGridColor = 'rgba(23,34,42,0.14)';
+const tickColor = '#4d5b63';
 
 const commonBarOptions: ChartOptions<'bar'> = {
   responsive: true,
   maintainAspectRatio: false,
   plugins: {
-    legend: { labels: { color: '#d5d5d5', font: { family: 'Poppins', size: 12 } } },
+    legend: { labels: { color: '#17222a', font: { family: chartFont, size: 12 } } },
   },
   scales: {
-    x: { ticks: { color: tickColor, font: { family: 'Poppins', size: 11 } }, grid: { display: false } },
+    x: { ticks: { color: tickColor, font: { family: chartFont, size: 11 } }, grid: { display: false } },
     y: {
       min: 0,
       max: 100,
-      ticks: { color: tickColor, font: { family: 'Poppins', size: 11 }, callback: (v) => `%${v}` },
+      ticks: { color: tickColor, font: { family: chartFont, size: 11 }, callback: (v) => `%${v}` },
       grid: { color: baseGridColor },
     },
   },
@@ -45,15 +46,15 @@ const commonBarOptions: ChartOptions<'bar'> = {
 function colorForLevel(level: string): string {
   switch (level) {
     case 'cok_iyi':
-      return '#d5d5d5';
+      return '#2f6b27';
     case 'yeterli':
-      return '#b4b4b4';
+      return '#7fa879';
     case 'gelistirilmeli':
-      return '#7a7a7a';
+      return '#b8860b';
     case 'kritik':
-      return '#e0705f';
+      return '#a8341f';
     default:
-      return '#333333';
+      return '#aeb6ad';
   }
 }
 
@@ -78,7 +79,7 @@ export function AnalysisView({ report, comparison, notify }: Props) {
       {
         label: 'Soru Başarı Yüzdesi',
         data: report.soruAnalizleri.map((q) => q.basariYuzdesi ?? 0),
-        backgroundColor: '#d5d5d5',
+        backgroundColor: '#1d5fd1',
       },
     ],
   };
@@ -103,10 +104,10 @@ export function AnalysisView({ report, comparison, notify }: Props) {
       x: {
         min: 0,
         max: 100,
-        ticks: { color: tickColor, font: { family: 'Poppins', size: 11 }, callback: (v) => `%${v}` },
+        ticks: { color: tickColor, font: { family: chartFont, size: 11 }, callback: (v) => `%${v}` },
         grid: { color: baseGridColor },
       },
-      y: { ticks: { color: '#d5d5d5', font: { family: 'Poppins', size: 11 } }, grid: { display: false } },
+      y: { ticks: { color: '#17222a', font: { family: chartFont, size: 11 } }, grid: { display: false } },
     },
   };
 
@@ -121,7 +122,7 @@ export function AnalysisView({ report, comparison, notify }: Props) {
     ],
   };
 
-  const palette = ['#5c5c5c', '#d5d5d5', '#8c8c8c', '#b4b4b4'];
+  const palette = ['#257de0', '#f47230', '#4d5b63', '#7ea5e6'];
   const comparisonBarData = comparison
     ? {
         labels: comparison.docKodlari,
@@ -140,8 +141,8 @@ export function AnalysisView({ report, comparison, notify }: Props) {
           {
             label: 'Genel Başarı Ortalaması (%)',
             data: comparison.sinavlar.map((s) => s.genelOrtalama ?? 0),
-            borderColor: '#d5d5d5',
-            backgroundColor: '#d5d5d5',
+            borderColor: '#1d5fd1',
+            backgroundColor: '#1d5fd1',
             borderWidth: 2,
             pointRadius: 5,
             tension: 0.2,
@@ -154,14 +155,14 @@ export function AnalysisView({ report, comparison, notify }: Props) {
     responsive: true,
     maintainAspectRatio: false,
     plugins: {
-      legend: { labels: { color: '#d5d5d5', font: { family: 'Poppins', size: 12 } } },
+      legend: { labels: { color: '#17222a', font: { family: chartFont, size: 12 } } },
     },
     scales: {
-      x: { ticks: { color: tickColor, font: { family: 'Poppins', size: 11 } }, grid: { display: false } },
+      x: { ticks: { color: tickColor, font: { family: chartFont, size: 11 } }, grid: { display: false } },
       y: {
         min: 0,
         max: 100,
-        ticks: { color: tickColor, font: { family: 'Poppins', size: 11 }, callback: (v) => `%${v}` },
+        ticks: { color: tickColor, font: { family: chartFont, size: 11 }, callback: (v) => `%${v}` },
         grid: { color: baseGridColor },
       },
     },
@@ -172,9 +173,7 @@ export function AnalysisView({ report, comparison, notify }: Props) {
       <section className="slide-header">
         <div>
           <h1 className="display-page">
-            SONUÇLAR
-            <br />
-            VE RAPOR.
+            Sonuçlar ve rapor
           </h1>
         </div>
         <div style={{ display: 'flex', flexDirection: 'column', gap: '1.1rem', alignItems: 'flex-start' }}>
@@ -207,7 +206,7 @@ export function AnalysisView({ report, comparison, notify }: Props) {
         <div className="split-2">
           <div>
             <h2 className="display-section" style={{ marginBottom: '1.25rem' }}>
-              SORU BAZLI BAŞARI.
+              Soru bazlı başarı
             </h2>
             <div className="chart-box">
               <Bar data={questionChartData} options={commonBarOptions} />
@@ -216,7 +215,7 @@ export function AnalysisView({ report, comparison, notify }: Props) {
 
           <div>
             <h2 className="display-section" style={{ marginBottom: '1.25rem' }}>
-              ÖĞRENME ÇIKTILARI BAŞARISI.
+              Öğrenme çıktıları başarısı
             </h2>
             <div className="chart-box">
               <Bar data={docChartData} options={horizontalOptions} />
@@ -229,7 +228,7 @@ export function AnalysisView({ report, comparison, notify }: Props) {
         <div className="split-2">
           <div>
             <h2 className="display-section" style={{ marginBottom: '1.25rem' }}>
-              PROGRAM ÇIKTILARINA KATKI.
+              Program çıktılarına katkı
             </h2>
             <div className="chart-box">
               <Bar data={pcChartData} options={commonBarOptions} />
@@ -238,7 +237,7 @@ export function AnalysisView({ report, comparison, notify }: Props) {
 
           <div>
             <h2 className="display-section" style={{ marginBottom: '1.25rem' }}>
-              VİZE VE FİNAL KARŞILAŞTIRMASI.
+              Vize ve final karşılaştırması
             </h2>
             <div className="chart-box">
               {comparisonBarData && comparison && comparison.sinavlar.length > 0 ? (
@@ -254,7 +253,7 @@ export function AnalysisView({ report, comparison, notify }: Props) {
       {trendLineData && comparison && comparison.sinavlar.length >= 2 && (
         <section className="section-block">
           <h2 className="display-section" style={{ marginBottom: '1.25rem' }}>
-            SINAVLAR ARASI GELİŞİM.
+            Sınavlar arası gelişim
           </h2>
           <div className="chart-box" style={{ height: '240px' }}>
             <Line data={trendLineData} options={lineOptions} />
@@ -267,7 +266,7 @@ export function AnalysisView({ report, comparison, notify }: Props) {
         <div className="split-2">
           <div>
             <h2 className="display-section" style={{ marginBottom: '1.25rem' }}>
-              SORU DETAYLARI.
+              Soru detayları
             </h2>
             <div tabIndex={0} role="region" aria-labelledby="an-q-cap" className="table-wrapper">
               <table className="data-table stackable">
@@ -306,7 +305,7 @@ export function AnalysisView({ report, comparison, notify }: Props) {
 
           <div>
             <h2 className="display-section" style={{ marginBottom: '1.25rem' }}>
-              PROGRAM ÇIKTISI SONUÇLARI.
+              Program çıktısı sonuçları
             </h2>
             <div tabIndex={0} role="region" aria-labelledby="an-pc-cap" className="table-wrapper">
               <table className="data-table stackable">

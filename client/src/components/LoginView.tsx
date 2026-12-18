@@ -40,9 +40,7 @@ export function LoginView({ onSuccess }: Props) {
       <main className="login-grid">
         <div>
           <h1 className="display-hero">
-            SINAV
-            <br />
-            ANALİZ.
+            Sınav analizi
           </h1>
           <p className="page-lead" style={{ marginTop: '2.25rem' }}>
             Öğrencilerin sınav puanlarından hangi konuları ne kadar öğrendiğini ölçün, eksik kalan alanları
@@ -52,7 +50,7 @@ export function LoginView({ onSuccess }: Props) {
 
         <section aria-labelledby="login-heading">
           <h2 id="login-heading" className="display-section" style={{ marginBottom: '1.75rem' }}>
-            OTURUM AÇ.
+            Oturum aç
           </h2>
 
           <form onSubmit={handleSubmit}>
@@ -117,7 +115,7 @@ export function LoginView({ onSuccess }: Props) {
             </div>
 
             {error && (
-              <div role="alert" style={{ color: '#e0705f', fontSize: '0.86rem', marginBottom: '1rem' }}>
+              <div role="alert" style={{ color: 'var(--st-kritik)', fontSize: '0.86rem', marginBottom: '1rem' }}>
                 {error}
               </div>
             )}

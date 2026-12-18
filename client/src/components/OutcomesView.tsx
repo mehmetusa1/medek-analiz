@@ -122,9 +122,7 @@ export function OutcomesView({ programs, courses, activeCourse, pcs, docs, onRef
       <section className="slide-header">
         <div>
           <h1 className="display-page">
-            DERS VE
-            <br />
-            ÇIKTILAR.
+            Ders ve çıktılar
           </h1>
         </div>
         <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem', alignItems: 'flex-start' }}>
@@ -159,7 +157,7 @@ export function OutcomesView({ programs, courses, activeCourse, pcs, docs, onRef
       {openDrawer === 'doc' && (
         <form onSubmit={handleAddDoc} className="drawer-form">
           <h2 className="display-section" style={{ marginBottom: '1.25rem' }}>
-            YENİ DERS ÖĞRENME ÇIKTISI.
+            Yeni ders öğrenme çıktısı
           </h2>
           <div style={{ display: 'grid', gridTemplateColumns: '130px 1.6fr 1fr 130px', gap: '1rem' }}>
             <div className="field">
@@ -193,7 +191,7 @@ export function OutcomesView({ programs, courses, activeCourse, pcs, docs, onRef
       {openDrawer === 'pc' && (
         <form onSubmit={handleAddPc} className="drawer-form">
           <h2 className="display-section" style={{ marginBottom: '1.25rem' }}>
-            YENİ PROGRAM ÇIKTISI.
+            Yeni program çıktısı
           </h2>
           <div style={{ display: 'grid', gridTemplateColumns: '140px 1fr', gap: '1rem' }}>
             <div className="field">
@@ -219,7 +217,7 @@ export function OutcomesView({ programs, courses, activeCourse, pcs, docs, onRef
       {openDrawer === 'course' && (
         <form onSubmit={handleAddCourse} className="drawer-form">
           <h2 className="display-section" style={{ marginBottom: '1.25rem' }}>
-            YENİ DERS OLUŞTUR.
+            Yeni ders oluştur
           </h2>
           <div style={{ display: 'grid', gridTemplateColumns: '140px 1.5fr 1.2fr 120px 110px 90px 90px', gap: '0.85rem' }}>
             <div className="field">
